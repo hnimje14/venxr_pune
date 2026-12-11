@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ExternalLink, LocateFixed, MapPin, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { LocateFixed, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteOffice, saveOffice, type FormState } from "@/app/(app)/admin/actions";
-import { Button, Card, Chip } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { geoErrorMessage, parseRectangle, type LatLng } from "@/lib/geo";
 import { GeoError, getBestPosition, isIos } from "@/lib/geolocation";
 import { CornerPickerMap } from "./corner-picker-map";
@@ -36,9 +36,11 @@ const hasRect = (o?: OfficeLocation) => o?.corners?.length === 4;
 export function OfficeMapManager({
   offices,
   readOnly = false,
+  heading = false,
 }: {
   offices: OfficeLocation[];
   readOnly?: boolean;
+  heading?: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<string | "new">(offices[0]?.id ?? "new");
   const [editing, setEditing] = useState(offices.length === 0 && !readOnly);
@@ -107,72 +109,68 @@ export function OfficeMapManager({
   const showForm = !readOnly && (editing || isNewMode);
 
   return (
-    <Card className="flex flex-col gap-4 border border-lavender p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-navy text-white">
-            <MapPin className="size-5" />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-navy">Location-based attendance &amp; offices</h2>
-              <Chip tone={readOnly ? "neutral" : "badge"}>
-                {readOnly ? "View only" : "Super Admin setup"}
-              </Chip>
-            </div>
-            <p className="text-xs text-graphite/65">
-              {readOnly
-                ? "Staff can check in only inside one of these office areas (or on approved WFH)."
-                : "Draw each office as a rectangle (4 corners, as tight as possible). People are checked out about a minute after they leave it."}
-            </p>
-          </div>
-        </div>
+    <Card className="flex flex-col gap-3 border border-lavender p-4">
+      {/* One line: the offices, and Add office. No description, so the map shows right away. */}
+      <div className="flex flex-wrap items-center gap-2">
+        {heading && <h2 className="mr-1 text-base font-bold text-navy">Offices</h2>}
+        {offices.map((o) => {
+          const active = !isNewMode && selectedOffice?.id === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => selectOffice(o)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                active ? "bg-navy text-white shadow-sm" : "bg-arctic text-navy ring-1 ring-lavender hover:bg-lavender/60"
+              }`}
+            >
+              <MapPin className="size-3" />
+              <span>{o.name}</span>
+              {!hasRect(o) && (
+                <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? "bg-white/20 text-white" : "bg-coral/20 text-[#a3202a]"}`}>
+                  no corners
+                </span>
+              )}
+            </button>
+          );
+        })}
         {!readOnly && (
-          <Button type="button" variant="secondary" className="min-h-9 px-4 text-xs" onClick={startNewOffice}>
+          <Button type="button" variant="secondary" className="ml-auto min-h-9 px-4 text-xs" onClick={startNewOffice}>
             <Plus className="size-3.5" />
             Add office
           </Button>
         )}
       </div>
 
-      {/* Multi-office pill switcher */}
-      {offices.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {offices.map((o) => {
-            const active = !isNewMode && selectedOffice?.id === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => selectOffice(o)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                  active
-                    ? "bg-navy text-white shadow-sm"
-                    : "bg-arctic text-navy ring-1 ring-lavender hover:bg-lavender/60"
-                }`}
-              >
-                <MapPin className="size-3" />
-                <span>{o.name}</span>
-                {!hasRect(o) && (
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? "bg-white/20 text-white" : "bg-coral/20 text-[#a3202a]"}`}>
-                    no corners
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* The selected office's rectangle on the satellite map */}
+      {/* The selected office on the map, with Edit and Delete on the map itself */}
       {!showForm && selectedOffice && (
-        <div className="relative">
-          <CornerPickerMap key={selectedOffice.id} corners={cornerTexts(selectedOffice)} center={mapCenter} readOnly />
-          <div className="pointer-events-none absolute left-12 top-2.5 z-[500] inline-flex items-center gap-1.5 rounded-full bg-navy/90 px-3 py-1 text-[11px] font-semibold text-white shadow">
-            <ShieldCheck className="size-3.5 text-emerald" />
-            <span>{selectedOffice.name}</span>
-          </div>
-        </div>
+        <CornerPickerMap
+          key={selectedOffice.id}
+          corners={cornerTexts(selectedOffice)}
+          center={mapCenter}
+          readOnly
+          actions={
+            !readOnly && (
+              <>
+                <Button type="button" className="min-h-9 px-3.5 text-xs shadow" onClick={() => startEdit(selectedOffice)}>
+                  <Pencil className="size-3.5" />
+                  {hasRect(selectedOffice) ? "Edit corners" : "Set 4 corners"}
+                </Button>
+                <form
+                  action={deleteOffice}
+                  onSubmit={(e) => {
+                    if (!confirm(`Delete ${selectedOffice.name}? Check-ins there will stop working.`)) e.preventDefault();
+                  }}
+                >
+                  <input type="hidden" name="id" value={selectedOffice.id} />
+                  <Button type="submit" variant="danger" aria-label={`Delete ${selectedOffice.name}`} className="min-h-9 px-3 text-xs shadow">
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </form>
+              </>
+            )
+          }
+        />
       )}
 
       {!readOnly && !showForm && selectedOffice && !hasRect(selectedOffice) && (
@@ -181,52 +179,8 @@ export function OfficeMapManager({
           onClick={() => startEdit(selectedOffice)}
           className="rounded-2xl bg-coral/15 px-4 py-3 text-left text-xs font-medium text-[#a3202a] ring-1 ring-coral/30"
         >
-          <strong>{selectedOffice.name} has no corners yet.</strong> Tap here to enter its 4 corners, so check-in and automatic
-          check-out follow the building.
+          <strong>{selectedOffice.name} has no corners yet.</strong> Tap here to enter its 4 corners.
         </button>
-      )}
-
-      {/* Selected office actions when not editing */}
-      {!showForm && selectedOffice && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-arctic/80 px-4 py-3 ring-1 ring-lavender">
-          <div className="text-xs">
-            <p className="font-bold text-navy">{selectedOffice.name}</p>
-            {hasRect(selectedOffice) && (
-              <p className="mt-0.5 text-graphite/65 tabular-nums">
-                Corners: {selectedOffice.corners!.map(([a, b]) => `${a.toFixed(6)}, ${b.toFixed(6)}`).join(" · ")}
-              </p>
-            )}
-            <a
-              href={`https://www.google.com/maps?q=${selectedOffice.latitude},${selectedOffice.longitude}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 inline-flex items-center gap-1 font-semibold text-navy underline decoration-periwinkle underline-offset-4"
-            >
-              Open in Google Maps
-              <ExternalLink className="size-3" />
-            </a>
-          </div>
-          {!readOnly && (
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="secondary" className="min-h-9 px-3.5 text-xs" onClick={() => startEdit(selectedOffice)}>
-                <Pencil className="size-3.5" />
-                {hasRect(selectedOffice) ? "Edit corners" : "Set 4 corners"}
-              </Button>
-              <form
-                action={deleteOffice}
-                onSubmit={(e) => {
-                  if (!confirm(`Delete ${selectedOffice.name}? Check-ins there will stop working.`)) e.preventDefault();
-                }}
-              >
-                <input type="hidden" name="id" value={selectedOffice.id} />
-                <Button type="submit" variant="danger" className="min-h-9 px-3.5 text-xs">
-                  <Trash2 className="size-3.5" />
-                  Delete
-                </Button>
-              </form>
-            </div>
-          )}
-        </div>
       )}
 
       {/* Add / edit an office: name, then the four corners */}

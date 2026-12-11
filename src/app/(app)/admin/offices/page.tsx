@@ -29,7 +29,7 @@ export default async function OfficesPage() {
       <PageHeader
         eyebrow="Geofencing"
         title="Offices"
-        subtitle="Draw each office as a rectangle with 4 corners. Check-in works inside it, and people are checked out about a minute after leaving."
+        subtitle="Check-in works only inside each office's rectangle."
       />
       <OfficeMapManager offices={offices ?? []} />
     </div>

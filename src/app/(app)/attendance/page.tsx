@@ -131,7 +131,7 @@ export default async function AttendancePage({
         <div className="flex flex-col gap-5 lg:col-span-7">
           {isSuperAdmin && (
             <section id="office-locations" className="scroll-mt-24">
-              <OfficeMapManager offices={offices} />
+              <OfficeMapManager offices={offices} heading />
             </section>
           )}
           <Card>
@@ -226,7 +226,7 @@ export default async function AttendancePage({
               </Link>
             </div>
           </Card>
-          {offices.length > 0 && <OfficeMapManager offices={offices} readOnly />}
+          {offices.length > 0 && <OfficeMapManager offices={offices} readOnly heading />}
         </div>
       )}
 
