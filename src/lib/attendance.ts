@@ -1,5 +1,5 @@
 import { formatDate, istDate } from "./format";
-import { formatDistance } from "./geo";
+import { CHECKIN_MAX_ACCURACY_M, formatDistance } from "./geo";
 import { monthName } from "./requests";
 
 export type AttendanceStatus = "open" | "closed" | "missed_punch" | "regularised";
@@ -50,6 +50,7 @@ export type CheckResult = {
   office_name?: string;
   distance_m?: number;
   accuracy_m?: number;
+  max_accuracy_m?: number;
   minutes?: number;
   today_minutes?: number;
 };
@@ -173,7 +174,7 @@ export function checkResultMessage(r: CheckResult): string {
     case "outside":
       return `You're ${formatDistance(r.distance_m ?? 0)} from ${r.office_name}. Check in when you're at the office, or request WFH.`;
     case "accuracy":
-      return `Location is only accurate to ${r.accuracy_m} m (needs 100 m or better). Move near a window and try again.`;
+      return `Location is only accurate to ${r.accuracy_m} m (needs ${r.max_accuracy_m ?? CHECKIN_MAX_ACCURACY_M} m or better). Step near a window or outside the door and try again.`;
     default:
       return r.message ?? "Something went wrong. Try again.";
   }

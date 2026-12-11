@@ -5,7 +5,7 @@ import { ExternalLink, LocateFixed, MapPin, Pencil, Plus, ShieldCheck, Trash2 } 
 import { deleteOffice, saveOffice, type FormState } from "@/app/(app)/admin/actions";
 import { Button, Card, Chip } from "@/components/ui";
 import { geoErrorMessage, osmEmbedUrl, parseCoordinatePair, parseRectangle, RADIUS_MAX_M, RADIUS_MIN_M, type LatLng } from "@/lib/geo";
-import { GeoError, getPosition, isIos } from "@/lib/geolocation";
+import { GeoError, getBestPosition, isIos } from "@/lib/geolocation";
 import { CornerPickerMap } from "./corner-picker-map";
 
 export type OfficeLocation = {
@@ -110,7 +110,7 @@ export function OfficeMapManager({
     setCornerBusy(i);
     setGeoNote(null);
     try {
-      const p = await getPosition();
+      const p = await getBestPosition();
       setDraftCorners((c) => c.map((v, j) => (j === i ? `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}` : v)));
       setGeoNote(`Corner ${i + 1} captured (accuracy ~${Math.round(p.accuracy)} m).`);
     } catch (err) {
@@ -127,7 +127,7 @@ export function OfficeMapManager({
     setLocating(true);
     setGeoNote(null);
     try {
-      const p = await getPosition();
+      const p = await getBestPosition();
       setDraftLat(p.lat.toFixed(6));
       setDraftLng(p.lng.toFixed(6));
       setGeoNote(`Captured your GPS position (accuracy ~${Math.round(p.accuracy)} m).`);

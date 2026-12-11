@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { LocateFixed } from "lucide-react";
 import { Button } from "@/components/ui";
 import { geoErrorMessage, parseCoordinatePair, RADIUS_MAX_M, RADIUS_MIN_M } from "@/lib/geo";
-import { GeoError, getPosition, isIos } from "@/lib/geolocation";
+import { GeoError, getBestPosition, isIos } from "@/lib/geolocation";
 import { saveOffice, type FormState } from "../actions";
 
 type Office = { id: string; name: string; latitude: number; longitude: number; radius_m: number };
@@ -43,7 +43,7 @@ export function OfficeForm({ office, onDone }: { office?: Office; onDone?: () =>
     setLocating(true);
     setGeoNote(null);
     try {
-      const p = await getPosition();
+      const p = await getBestPosition();
       setLat(p.lat.toFixed(6));
       setLng(p.lng.toFixed(6));
       setGeoNote(`Location found (accurate to about ${Math.round(p.accuracy)} m). Stand in the middle of the office for the best result.`);

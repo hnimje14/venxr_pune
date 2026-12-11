@@ -15,7 +15,7 @@ export function CheckInCard({
   /** Approved WFH today: check-in works from anywhere. */
   wfhToday?: boolean;
 }) {
-  const { now, open, busy, feedback, askConsent, setAskConsent, setConsent, status, run } = useCheckInAction(
+  const { now, open, busy, fix, feedback, askConsent, setAskConsent, setConsent, status, run } = useCheckInAction(
     sessions,
     consentAt,
     wfhToday,
@@ -69,7 +69,7 @@ export function CheckInCard({
           ) : (
             <>
               {busy === "in" ? <MapPin className="size-4 animate-pulse" strokeWidth={2.2} /> : <Clock className="size-4" strokeWidth={2.2} />}
-              <span>{busy === "in" ? "Finding your location…" : "Check In"}</span>
+              <span>{busy === "in" ? (fix === null ? "Finding your location…" : `Getting a precise fix… ±${fix} m`) : "Check In"}</span>
             </>
           )}
         </button>

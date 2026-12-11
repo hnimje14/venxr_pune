@@ -8,6 +8,27 @@ export type OfficeInput = { name: string; latitude: number; longitude: number; r
 /** An office's area: four corners (a rectangle) when set, otherwise centre + radius. */
 export type OfficeArea = { latitude: number; longitude: number; radius_m: number; corners?: LatLng[] | null };
 
+/** Check-in needs a reading this accurate or better (metres; check_in() in 0034). */
+export const CHECKIN_MAX_ACCURACY_M = 30;
+/** How far beyond the office edge a check-in reading may be, at most (metres; 0034). */
+export const CHECKIN_EDGE_ALLOWANCE_M = 20;
+/** How long the phone keeps improving its GPS fix before checking in. */
+export const BEST_FIX_WINDOW_MS = 15_000;
+/** Stop early once a reading is this accurate. */
+export const GOOD_FIX_M = 10;
+
+type Fix = { accuracy: number };
+
+/** Keeps the more accurate of two readings (the first one wins a tie). */
+export function betterFix<T extends Fix>(best: T | null, next: T): T {
+  return !best || next.accuracy < best.accuracy ? next : best;
+}
+
+/** Whether to stop collecting readings: good enough already, or the window has run out. */
+export function fixDone(best: Fix | null, elapsedMs: number, windowMs = BEST_FIX_WINDOW_MS, goodM = GOOD_FIX_M): boolean {
+  return (best !== null && best.accuracy <= goodM) || elapsedMs >= windowMs;
+}
+
 /** Seconds outside every office before the app checks someone out (the server allows 50 s). */
 export const AUTO_CHECKOUT_SECONDS = 60;
 /** Corners must meet at 90° ± this many degrees to count as a rectangle. */

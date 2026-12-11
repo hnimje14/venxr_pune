@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   autoCheckoutDue,
+  BEST_FIX_WINDOW_MS,
+  betterFix,
+  CHECKIN_EDGE_ALLOWANCE_M,
+  CHECKIN_MAX_ACCURACY_M,
+  fixDone,
+  GOOD_FIX_M,
   distanceMetres,
   formatDistance,
   geoErrorMessage,
@@ -124,6 +130,27 @@ describe("parseOffice with corners", () => {
     expect(office?.latitude).toBeCloseTo(18.52018, 5);
     expect(office?.radius_m).toBeGreaterThanOrEqual(36);
     expect(office?.radius_m).toBeLessThanOrEqual(37);
+  });
+});
+
+describe("best GPS fix for check-in", () => {
+  it("keeps the most accurate reading and ignores worse ones", () => {
+    let best = betterFix(null, { accuracy: 80 });
+    best = betterFix(best, { accuracy: 25 });
+    best = betterFix(best, { accuracy: 40 });
+    expect(best.accuracy).toBe(25);
+  });
+
+  it("stops early on a good fix, otherwise at the end of the window", () => {
+    expect(fixDone({ accuracy: GOOD_FIX_M }, 1_000)).toBe(true);
+    expect(fixDone({ accuracy: 25 }, 5_000)).toBe(false);
+    expect(fixDone({ accuracy: 25 }, BEST_FIX_WINDOW_MS)).toBe(true);
+    expect(fixDone(null, BEST_FIX_WINDOW_MS)).toBe(true);
+  });
+
+  it("matches the server's check-in limits (0034)", () => {
+    expect(CHECKIN_MAX_ACCURACY_M).toBe(30);
+    expect(CHECKIN_EDGE_ALLOWANCE_M).toBe(20);
   });
 });
 

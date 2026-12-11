@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { checkResultMessage, type CheckResult, type Session } from "@/lib/attendance";
 import { geoErrorMessage } from "@/lib/geo";
-import { GeoError, getPosition, isIos } from "@/lib/geolocation";
+import { GeoError, getBestPosition, getPosition, isIos } from "@/lib/geolocation";
 import { createClient } from "@/lib/supabase/client";
 
 export type CheckFeedback = { tone: "success" | "danger"; text: string } | null;
@@ -15,6 +15,8 @@ export function useCheckInAction(sessions: Session[], consentAt: string | null, 
   const router = useRouter();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState<"in" | "out" | null>(null);
+  // Accuracy (m) of the best GPS reading so far while checking in.
+  const [fix, setFix] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<CheckFeedback>(null);
   const [askConsent, setAskConsent] = useState(false);
   const [consent, setConsent] = useState(consentAt);
@@ -31,8 +33,10 @@ export function useCheckInAction(sessions: Session[], consentAt: string | null, 
     setFeedback(null);
     if (kind === "in" && !consentGiven) return setAskConsent(true);
     setBusy(kind);
+    setFix(null);
     try {
-      const p = await getPosition();
+      // Check-in waits for a precise reading (the server needs ±30 m); check-out is allowed anywhere.
+      const p = kind === "in" ? await getBestPosition(setFix) : await getPosition();
       const { data, error } = await createClient().rpc(kind === "in" ? "check_in" : "check_out", {
         p_lat: p.lat,
         p_lng: p.lng,
@@ -63,6 +67,7 @@ export function useCheckInAction(sessions: Session[], consentAt: string | null, 
       });
     } finally {
       setBusy(null);
+      setFix(null);
     }
   }
 
@@ -81,6 +86,7 @@ export function useCheckInAction(sessions: Session[], consentAt: string | null, 
     now,
     open,
     busy,
+    fix,
     feedback,
     askConsent,
     setAskConsent,
