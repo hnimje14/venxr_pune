@@ -35,12 +35,6 @@ export const AUTO_CHECKOUT_SECONDS = 60;
 const RIGHT_ANGLE_TOLERANCE_DEG = 12;
 const CORNER_FIELDS = ["corner_1", "corner_2", "corner_3", "corner_4"] as const;
 
-/** "18,5204" (comma keyboards) → 18.5204; blank stays NaN. */
-function toNumber(value: unknown): number {
-  const s = String(value ?? "").trim().replace(",", ".");
-  return s === "" ? NaN : Number(s);
-}
-
 /**
  * Reads "18.5204, 73.8567" as copied from Google Maps (long-press a point → tap the
  * coordinates). Returns null if the text isn't a coordinate pair.
@@ -67,7 +61,7 @@ function toMetres(p: LatLng, origin: LatLng): { x: number; y: number } {
 export function parseRectangle(texts: string[]): { corners?: LatLng[]; error?: string } {
   const filled = texts.map((s) => s.trim()).filter(Boolean);
   if (filled.length === 0) return {};
-  if (filled.length !== 4) return { error: "Enter all four corners, or none to use the radius." };
+  if (filled.length !== 4) return { error: "Enter all four corners of the office." };
   const points: LatLng[] = [];
   for (const [i, text] of filled.entries()) {
     const pair = parseCoordinatePair(text);
@@ -135,32 +129,17 @@ export function parseOffice(raw: Record<string, unknown>): { office?: OfficeInpu
   const name = String(raw.name ?? "").trim();
   const rect = parseRectangle(CORNER_FIELDS.map((f) => String(raw[f] ?? "")));
   if (!name) errors.push("Give the office a name.");
+  // Offices are rectangles only (decision-log #50): no corners, no office.
   if (rect.error) errors.push(rect.error);
-  if (rect.corners) {
-    // Centre and radius follow the rectangle, for the map preview and older screens.
-    if (errors.length) return { errors };
-    const c = rect.corners;
-    const latitude = Number((c.reduce((s, p) => s + p[0], 0) / 4).toFixed(7));
-    const longitude = Number((c.reduce((s, p) => s + p[1], 0) / 4).toFixed(7));
-    const half = Math.max(...c.map((p) => distanceMetres({ lat: latitude, lng: longitude }, { lat: p[0], lng: p[1] })));
-    const radius_m = Math.min(RADIUS_MAX_M, Math.max(RADIUS_MIN_M, Math.ceil(half)));
-    return { office: { name, latitude, longitude, radius_m, corners: c }, errors };
-  }
-
-  const latitude = toNumber(raw.latitude);
-  const longitude = toNumber(raw.longitude);
-  const radius = toNumber(raw.radius_m);
-  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-    errors.push("Latitude must be a number between -90 and 90.");
-  }
-  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-    errors.push("Longitude must be a number between -180 and 180.");
-  }
-  if (!Number.isInteger(radius) || radius < RADIUS_MIN_M || radius > RADIUS_MAX_M) {
-    errors.push(`Radius must be a whole number of metres from ${RADIUS_MIN_M} to ${RADIUS_MAX_M}.`);
-  }
-  if (errors.length) return { errors };
-  return { office: { name, latitude, longitude, radius_m: radius, corners: null }, errors };
+  else if (!rect.corners) errors.push("Enter the four corners of the office.");
+  if (errors.length || !rect.corners) return { errors };
+  // Centre and radius follow the rectangle, for map centring and the server's legacy columns.
+  const c = rect.corners;
+  const latitude = Number((c.reduce((s, p) => s + p[0], 0) / 4).toFixed(7));
+  const longitude = Number((c.reduce((s, p) => s + p[1], 0) / 4).toFixed(7));
+  const half = Math.max(...c.map((p) => distanceMetres({ lat: latitude, lng: longitude }, { lat: p[0], lng: p[1] })));
+  const radius_m = Math.min(RADIUS_MAX_M, Math.max(RADIUS_MIN_M, Math.ceil(half)));
+  return { office: { name, latitude, longitude, radius_m, corners: c }, errors };
 }
 
 /** Great-circle distance in metres. */

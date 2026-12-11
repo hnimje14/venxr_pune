@@ -28,7 +28,7 @@ export default async function AdminPage() {
   const supabase = await createClient();
   const [{ data: employees }, { data: offices }, flags] = await Promise.all([
     supabase.from("employees").select("role,active,auth_user_id"),
-    supabase.from("offices").select("id,name,radius_m").order("name"),
+    supabase.from("offices").select("id,name,corners").order("name"),
     getFeatureFlags(),
   ]);
   const active = (employees ?? []).filter((e) => e.active);
@@ -88,7 +88,7 @@ export default async function AdminPage() {
                         <MapPin className="size-4" strokeWidth={2} />
                       </span>
                       <span className="flex-1 font-medium text-navy">{o.name}</span>
-                      <Chip>{o.radius_m} m</Chip>
+                      {!o.corners && <Chip>No corners</Chip>}
                     </li>
                   ))}
                 </ul>

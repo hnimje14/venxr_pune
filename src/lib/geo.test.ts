@@ -19,28 +19,11 @@ import {
 } from "./geo";
 
 describe("parseOffice", () => {
-  const valid = { name: " Pune HQ ", latitude: "18.5204", longitude: "73.8567", radius_m: "150" };
-
-  it("accepts a valid office and trims the name", () => {
-    expect(parseOffice(valid)).toEqual({
-      office: { name: "Pune HQ", latitude: 18.5204, longitude: 73.8567, radius_m: 150, corners: null },
-      errors: [],
-    });
-  });
-
-  it("rejects blank names, out-of-range coordinates and bad radii", () => {
-    const { errors } = parseOffice({ name: " ", latitude: "95", longitude: "", radius_m: "10" });
-    expect(errors).toHaveLength(4);
-  });
-
-  it("accepts comma decimals from some phone keyboards", () => {
-    expect(parseOffice({ ...valid, latitude: "18,5204", longitude: "73,8567" }).office?.latitude).toBe(18.5204);
-  });
-
-  it("accepts the radius limits exactly and rejects fractions", () => {
-    expect(parseOffice({ ...valid, radius_m: "25" }).errors).toEqual([]);
-    expect(parseOffice({ ...valid, radius_m: "5000" }).errors).toEqual([]);
-    expect(parseOffice({ ...valid, radius_m: "150.5" }).errors).toHaveLength(1);
+  it("needs a name and four corners: there are no round offices", () => {
+    expect(parseOffice({ name: " ", latitude: "18.5204", longitude: "73.8567", radius_m: "150" }).errors).toEqual([
+      "Give the office a name.",
+      "Enter the four corners of the office.",
+    ]);
   });
 });
 
@@ -112,7 +95,7 @@ describe("parseRectangle", () => {
     expect(corners).toHaveLength(4);
   });
 
-  it("is empty when no corners are given, so the radius is used", () => {
+  it("is empty when no corners are given", () => {
     expect(parseRectangle(["", " ", "", ""])).toEqual({});
   });
 
@@ -126,8 +109,9 @@ describe("parseRectangle", () => {
 
 describe("parseOffice with corners", () => {
   it("uses the rectangle and derives the centre and radius from it", () => {
-    const { office, errors } = parseOffice({ name: "HQ", corner_1: SW, corner_2: NW, corner_3: NE, corner_4: SE, radius_m: "" });
+    const { office, errors } = parseOffice({ name: " HQ ", corner_1: SW, corner_2: NW, corner_3: NE, corner_4: SE });
     expect(errors).toEqual([]);
+    expect(office?.name).toBe("HQ");
     expect(office?.corners).toHaveLength(4);
     expect(office?.latitude).toBeCloseTo(18.52018, 5);
     expect(office?.radius_m).toBeGreaterThanOrEqual(36);
