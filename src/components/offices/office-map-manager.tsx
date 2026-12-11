@@ -6,6 +6,7 @@ import { deleteOffice, saveOffice, type FormState } from "@/app/(app)/admin/acti
 import { Button, Card, Chip } from "@/components/ui";
 import { geoErrorMessage, osmEmbedUrl, parseCoordinatePair, parseRectangle, RADIUS_MAX_M, RADIUS_MIN_M, type LatLng } from "@/lib/geo";
 import { GeoError, getPosition, isIos } from "@/lib/geolocation";
+import { CornerPickerMap } from "./corner-picker-map";
 
 export type OfficeLocation = {
   id: string;
@@ -401,11 +402,19 @@ export function OfficeMapManager({
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-navy/75">Rectangle: 4 corners (recommended)</p>
               <p className="mt-0.5 text-[11px] text-graphite/60">
-                Draw the area as tightly around the office as you can. Stand at each corner and tap <strong>Here</strong>, or paste
-                &ldquo;lat, lng&rdquo; from Google Maps. With all four filled, the rectangle replaces the radius, and people are checked
-                out about a minute after they leave it.
+                Tap the four corners of the building on the satellite map (most accurate), or paste &ldquo;lat, lng&rdquo; from Google
+                Maps, or stand outside at each corner and tap <strong>Here</strong>. With all four filled, the rectangle replaces the
+                radius, and people are checked out about a minute after they leave it.
               </p>
             </div>
+            <CornerPickerMap
+              corners={draftCorners}
+              onChange={setDraftCorners}
+              center={{
+                lat: Number.isFinite(Number(draftLat)) ? Number(draftLat) : 18.5204,
+                lng: Number.isFinite(Number(draftLng)) ? Number(draftLng) : 73.8567,
+              }}
+            />
             <div className="grid gap-2 sm:grid-cols-2">
               {draftCorners.map((value, i) => (
                 <label key={i} className={LABEL}>
