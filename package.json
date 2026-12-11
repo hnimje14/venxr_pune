@@ -21,9 +21,13 @@
     "policies:publish": "node --env-file=.env.local --experimental-strip-types --disable-warning=ExperimentalWarning scripts/publish-policy.ts",
     "passwords": "node --env-file=.env.local --experimental-strip-types --disable-warning=ExperimentalWarning scripts/set-passwords.ts",
     "build:check": "NEXT_DIST_DIR=.next-check next build",
+    "android:sync": "cap sync android",
     "emails:switch": "node --env-file=.env.local --experimental-strip-types --disable-warning=ExperimentalWarning scripts/switch-emails.ts"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "1.3.2",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "leaflet": "^1.9.4",
@@ -35,6 +39,7 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/leaflet": "^1.9.12",

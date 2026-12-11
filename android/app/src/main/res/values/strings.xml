@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Venxr People</string>
+    <string name="title_activity_main">Venxr People</string>
+    <string name="package_name">tech.venxr.people</string>
+    <string name="custom_url_scheme">tech.venxr.people</string>
+    <!-- Shown in the phone's notification settings for the "checked in" notification. -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Office attendance</string>
+</resources>

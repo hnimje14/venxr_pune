@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Lock, Mail, Users } from "lucide-react";
+import { isNativeApp } from "@/lib/native-location";
 import { createClient } from "@/lib/supabase/client";
 
 const PILL_INPUT =
@@ -18,6 +19,10 @@ export function LoginForm({ initialError = null }: { initialError?: string | nul
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
+  // Google refuses sign-in inside an app's web view and Chrome's cookies don't reach the
+  // Android app, so the app offers password sign-in only. Set after mount to match the server render.
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(isNativeApp()), []);
 
   // In the installed Android app, Google sign-in finishes in a Chrome window that
   // shares this app's cookies. When the user comes back, reset the button and, if
@@ -135,32 +140,40 @@ export function LoginForm({ initialError = null }: { initialError?: string | nul
 
           {/* White elevated sign-in card */}
           <section className="mt-6 rounded-[1.75rem] bg-white p-6 shadow-[0_14px_40px_-14px_rgba(5,5,69,0.12)] ring-1 ring-white sm:p-7">
-            {/* A plain link (not a script redirect) so the installed Android app opens Google reliably. */}
-            <a
-              href="/auth/google"
-              onClick={() => {
-                setError(null);
-                setGoogleBusy(true);
-              }}
-              aria-disabled={busy || googleBusy}
-              className={`flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-periwinkle bg-white px-5 font-heading text-sm font-bold text-navy shadow-xs transition-all hover:border-navy/40 hover:bg-arctic active:scale-[0.985] ${busy ? "pointer-events-none opacity-60" : ""}`}
-            >
-              <GoogleMark />
-              <span>{googleBusy ? "Redirecting to Google…" : "Continue with Google"}</span>
-            </a>
-            <p className="mt-2.5 text-center text-xs leading-relaxed text-graphite/65">
-              Google says it can&apos;t find your account? Venxr email runs on Outlook, so first{" "}
-              <a href="https://accounts.google.com/signup" target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline">
-                create a Google account
-              </a>{" "}
-              with your work email: choose <em>Use my current email address instead</em>, then enter the code sent to your Outlook inbox.
-            </p>
+            {inApp ? (
+              <p className="mb-5 text-center text-xs leading-relaxed text-graphite/65">
+                In the app, sign in with your work email and the password HR gave you. Google sign-in works in the browser version.
+              </p>
+            ) : (
+              <>
+                {/* A plain link (not a script redirect) so the installed Android app opens Google reliably. */}
+                <a
+                  href="/auth/google"
+                  onClick={() => {
+                    setError(null);
+                    setGoogleBusy(true);
+                  }}
+                  aria-disabled={busy || googleBusy}
+                  className={`flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-periwinkle bg-white px-5 font-heading text-sm font-bold text-navy shadow-xs transition-all hover:border-navy/40 hover:bg-arctic active:scale-[0.985] ${busy ? "pointer-events-none opacity-60" : ""}`}
+                >
+                  <GoogleMark />
+                  <span>{googleBusy ? "Redirecting to Google…" : "Continue with Google"}</span>
+                </a>
+                <p className="mt-2.5 text-center text-xs leading-relaxed text-graphite/65">
+                  Google says it can&apos;t find your account? Venxr email runs on Outlook, so first{" "}
+                  <a href="https://accounts.google.com/signup" target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline">
+                    create a Google account
+                  </a>{" "}
+                  with your work email: choose <em>Use my current email address instead</em>, then enter the code sent to your Outlook inbox.
+                </p>
 
-            <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-graphite/45">
-              <span className="h-px flex-1 bg-lavender" aria-hidden />
-              <span>or with password</span>
-              <span className="h-px flex-1 bg-lavender" aria-hidden />
-            </div>
+                <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-graphite/45">
+                  <span className="h-px flex-1 bg-lavender" aria-hidden />
+                  <span>or with password</span>
+                  <span className="h-px flex-1 bg-lavender" aria-hidden />
+                </div>
+              </>
+            )}
 
             <form onSubmit={signIn} className="flex flex-col gap-4">
               <label className="flex flex-col gap-2 text-sm font-bold text-navy">

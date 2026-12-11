@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { checkResultMessage, type CheckResult, type Session } from "@/lib/attendance";
 import { geoErrorMessage } from "@/lib/geo";
 import { GeoError, getBestPosition, getPosition, isIos } from "@/lib/geolocation";
+import { isNativeApp } from "@/lib/native-location";
 import { createClient } from "@/lib/supabase/client";
 
 export type CheckFeedback = { tone: "success" | "danger"; text: string } | null;
@@ -60,7 +61,7 @@ export function useCheckInAction(sessions: Session[], consentAt: string | null, 
         tone: "danger",
         text:
           err instanceof GeoError
-            ? geoErrorMessage(err.kind, isIos())
+            ? geoErrorMessage(err.kind, isIos(), isNativeApp())
             : err instanceof ServerError
               ? err.message
               : "Couldn't reach the server. Check your connection and try again.",

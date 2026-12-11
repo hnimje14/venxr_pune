@@ -1,0 +1,83 @@
+name: Android app
+
+# Builds the Venxr People Android app (decision-log #49) and publishes the APK on the
+# "android-latest" release, so there is one fixed download link. The app loads the live
+# website, so web changes don't need a new APK: this runs only when the shell changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - android/**
+      - capacitor.config.ts
+      - native/**
+      - package-lock.json
+      - .github/workflows/android.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+
+      - name: Release key
+        if: env.ANDROID_KEYSTORE_B64 != ''
+        run: |
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/venxr.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/venxr.jks" >> "$GITHUB_ENV"
+
+      - name: Build
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/venxr-people.apk"
+          else
+            # No release key yet: a debug build still installs, but each one needs the old app removed first.
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/venxr-people.apk"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: venxr-people-apk
+          path: ${{ runner.temp }}/venxr-people.apk
+
+      - name: Publish on the android-latest release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Venxr People for Android, build 1.0.${{ github.run_number }} ($(git rev-parse --short HEAD)). Install: open this page on the phone, download venxr-people.apk, allow installing from this source."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release edit android-latest --notes "$notes"
+          else
+            gh release create android-latest --title "Venxr People Android app" --notes "$notes" --latest=false
+          fi
+          gh release upload android-latest "$RUNNER_TEMP/venxr-people.apk" --clobber

@@ -72,6 +72,8 @@ describe("geoErrorMessage", () => {
   it("gives platform-specific steps when location is denied", () => {
     expect(geoErrorMessage("denied", true)).toContain("Location Services");
     expect(geoErrorMessage("denied", false)).toContain("Chrome");
+    expect(geoErrorMessage("denied", false, true)).toContain("Apps → Venxr People");
+    expect(geoErrorMessage("mock", false)).toContain("fake location");
   });
 });
 

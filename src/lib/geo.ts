@@ -177,12 +177,13 @@ export function formatDistance(metres: number): string {
   return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
 }
 
-export type GeoErrorKind = "denied" | "unavailable" | "timeout" | "unsupported" | "insecure";
+export type GeoErrorKind = "denied" | "unavailable" | "timeout" | "unsupported" | "insecure" | "mock";
 
 /** What to tell the user when the phone can't give a location. */
-export function geoErrorMessage(kind: GeoErrorKind, isIos: boolean): string {
+export function geoErrorMessage(kind: GeoErrorKind, isIos: boolean, inApp = false): string {
   switch (kind) {
     case "denied":
+      if (inApp) return "Location is blocked. Open Settings → Apps → Venxr People → Permissions → Location, allow it, then try again.";
       return isIos
         ? "Location is blocked. Open Settings → Privacy & Security → Location Services → Safari Websites → While Using, then try again."
         : "Location is blocked. Tap the lock icon next to the address (or Settings → Apps → Chrome → Permissions → Location) and allow it, then try again.";
@@ -194,6 +195,8 @@ export function geoErrorMessage(kind: GeoErrorKind, isIos: boolean): string {
       return "Location only works on the secure (https) version of the app.";
     case "unsupported":
       return "This browser can't share location. Open the app in Chrome (Android) or Safari (iPhone).";
+    case "mock":
+      return "Your phone is reporting a fake location. Turn off any fake-GPS app (Settings → Developer options → Select mock location app → None) and try again.";
   }
 }
 
