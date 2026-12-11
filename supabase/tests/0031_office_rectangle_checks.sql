@@ -53,8 +53,8 @@ end $$;
 do $$
 declare r jsonb;
 begin
-  r := public.auto_check_out(-20.0012, -10.000284, 15, now() - interval '70 seconds');
-  if not (r->>'ok')::boolean then raise exception 'CHECK FAILED: auto check-out after 70 s: %', r; end if;
+  r := public.auto_check_out(-20.0012, -10.000284, 15, now() - interval '3 minutes');
+  if not (r->>'ok')::boolean then raise exception 'CHECK FAILED: auto check-out after 3 min: %', r; end if;
 end $$;
 
 -- An office without corners still uses its radius.

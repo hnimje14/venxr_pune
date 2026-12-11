@@ -1,6 +1,7 @@
 "use client";
 
 import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import type { BackgroundGeolocationPlugin, CallbackError, Location } from "@capacitor-community/background-geolocation";
 import { createClient } from "./supabase/client";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase/env";
@@ -66,3 +67,25 @@ export async function nativeRpc<T>(fn: string, args: Record<string, unknown>): P
     return null;
   }
 }
+
+/** Asks for notification permission (Android 13+), so reminders and the "checked in" notice show. */
+export async function allowNotifications(): Promise<void> {
+  try {
+    await LocalNotifications.requestPermissions();
+  } catch {
+    // Older app builds without the plugin: reminders then come only as in-app notifications.
+  }
+}
+
+/**
+ * Shows a notification on the phone at once. Reusing an `id` replaces the earlier one, so the
+ * minute-by-minute reminder updates in place instead of stacking up.
+ */
+export async function notifyNow(id: number, title: string, body: string): Promise<void> {
+  try {
+    await LocalNotifications.schedule({ notifications: [{ id, title, body }] });
+  } catch {
+    // Not allowed or plugin missing: the in-app notification still records it.
+  }
+}
+

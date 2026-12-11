@@ -14,6 +14,7 @@ import {
   outsideAllOffices,
   outsideMetres,
   parseCoordinatePair,
+  minutesLeft,
   parseOffice,
   parseRectangle,
 } from "./geo";
@@ -162,9 +163,17 @@ describe("outsideMetres and auto check-out", () => {
     expect(outsideAllOffices({ ...near, accuracy: 150 }, [office])).toBeNull();
   });
 
-  it("checks out after a minute outside, not before", () => {
-    expect(autoCheckoutDue(0, 59_000)).toBe(false);
-    expect(autoCheckoutDue(0, 60_000)).toBe(true);
+  it("checks out after 2 minutes outside, not before", () => {
+    expect(autoCheckoutDue(0, 119_000)).toBe(false);
+    expect(autoCheckoutDue(0, 120_000)).toBe(true);
     expect(autoCheckoutDue(null, 999_999)).toBe(false);
+  });
+});
+
+describe("return-to-office timer", () => {
+  it("counts whole minutes down from 2 and checks out at 2 minutes", () => {
+    expect(minutesLeft(0, 10_000)).toBe(2);
+    expect(minutesLeft(0, 61_000)).toBe(1);
+    expect(minutesLeft(0, 125_000)).toBe(0);
   });
 });

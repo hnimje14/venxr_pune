@@ -14,6 +14,8 @@ leave the office) and tell when a location is faked.
    otherwise the phone may stop the app in your pocket and auto check-out happens only when you next open it.
 
 While you're checked in at the office a notification says so; it goes away when you check out.
+If you leave the office, the phone reminds you every minute to come back; after 2 minutes you are
+checked out and can't check in again today until HR allows it (decision-log #51).
 
 ## Updates
 

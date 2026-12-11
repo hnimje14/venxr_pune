@@ -29,8 +29,15 @@ export function fixDone(best: Fix | null, elapsedMs: number, windowMs = BEST_FIX
   return (best !== null && best.accuracy <= goodM) || elapsedMs >= windowMs;
 }
 
-/** Seconds outside every office before the app checks someone out (the server allows 50 s). */
-export const AUTO_CHECKOUT_SECONDS = 60;
+/** Seconds outside every office before the app checks someone out (the server allows 110 s; decision-log #51). */
+export const AUTO_CHECKOUT_SECONDS = 120;
+/** While outside, the employee is reminded (and HR told) about this often. */
+export const OUTSIDE_REMINDER_MS = 60_000;
+
+/** Whole minutes left before the check-out, for the reminder. */
+export function minutesLeft(outsideSince: number, now: number, seconds = AUTO_CHECKOUT_SECONDS): number {
+  return Math.max(0, Math.ceil((seconds * 1000 - (now - outsideSince)) / 60_000));
+}
 /** Corners must meet at 90° ± this many degrees to count as a rectangle. */
 const RIGHT_ANGLE_TOLERANCE_DEG = 12;
 const CORNER_FIELDS = ["corner_1", "corner_2", "corner_3", "corner_4"] as const;

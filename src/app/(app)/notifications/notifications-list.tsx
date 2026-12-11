@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Award, Bell, Cake, CalendarClock, ChevronRight, MessageCircleQuestion, Receipt, Star, Users, Wallet } from "lucide-react";
+import { Award, Bell, Cake, CalendarClock, ChevronRight, MapPinOff, MessageCircleQuestion, Receipt, Star, Users, Wallet } from "lucide-react";
 import { Card, Chip, EmptyState } from "@/components/ui";
 import { formatDate, formatTime } from "@/lib/format";
 import { notificationCategory, notificationLink, notificationMessage, type NotificationCategory, type NotificationDetail } from "@/lib/notifications";
@@ -31,6 +31,7 @@ function iconFor(n: NotificationRow) {
   if (n.kind === "payslip_published" || n.kind === "salary_window_open") return { Icon: Wallet, cls: "bg-navy/10 text-navy" };
   if (n.kind === "missed_punch_reminder") return { Icon: CalendarClock, cls: "bg-coral/15 text-[#a3202a]" };
   if (n.kind === "attendance_corrected") return { Icon: CalendarClock, cls: "bg-amber/20 text-navy" };
+  if (n.kind.startsWith("left_office_")) return { Icon: MapPinOff, cls: "bg-coral/15 text-[#a3202a]" };
   if (n.kind.startsWith("expense_")) return { Icon: Receipt, cls: "bg-emerald/15 text-emerald" };
   if (n.kind.startsWith("badge_")) return { Icon: Award, cls: "bg-lilac/30 text-navy" };
   if (n.kind.startsWith("appraisal_")) return { Icon: Star, cls: "bg-sky/25 text-navy" };
@@ -105,6 +106,7 @@ export function NotificationsList({ rows, viewerId }: { rows: NotificationRow[];
                         {(n.kind === "payslip_published" || n.kind === "salary_window_open") && <Chip tone="success">Payroll</Chip>}
                         {n.kind === "missed_punch_reminder" && <Chip tone="danger">Regularise</Chip>}
                         {n.kind === "attendance_corrected" && <Chip tone="warning">Attendance</Chip>}
+                        {n.kind === "left_office_checked_out" && <Chip tone="danger">Left office</Chip>}
                         {n.kind === "meeting_proposed" && <Chip tone="warning">Reply needed</Chip>}
                       </span>
                     </span>
