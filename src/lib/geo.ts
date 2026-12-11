@@ -79,24 +79,6 @@ export function geoErrorMessage(kind: GeoErrorKind, isIos: boolean): string {
   }
 }
 
-export const AUTO_CHECKOUT_MINUTES = 30;
-
-type Office = { latitude: number; longitude: number; radius_m: number };
-
-/**
- * true = clearly outside every office (even allowing for GPS error), false = at an
- * office, null = reading too imprecise to tell (ignored). Mirrors auto_check_out().
- */
-export function outsideAllOffices(pos: { lat: number; lng: number; accuracy: number }, offices: Office[]): boolean | null {
-  if (pos.accuracy > 100 || offices.length === 0) return null;
-  return offices.every((o) => distanceMetres(pos, { lat: o.latitude, lng: o.longitude }) - pos.accuracy > o.radius_m);
-}
-
-/** Whether someone seen outside since `outsideSince` should now be checked out. */
-export function autoCheckoutDue(outsideSince: number | null, now: number, minutes = AUTO_CHECKOUT_MINUTES): boolean {
-  return outsideSince !== null && now - outsideSince >= minutes * 60000;
-}
-
 /** OpenStreetMap iframe URL centered on (lat, lng) with zoom padding scaled to radiusM. */
 export function osmEmbedUrl(lat: number, lng: number, radiusM = 150): string | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;

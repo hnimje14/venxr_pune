@@ -11,6 +11,7 @@ export type Meeting = {
   agenda: string | null;
   status: MeetingStatus;
   response_note: string | null;
+  meeting_link: string | null;
 };
 
 export const MEETING_STATUS = {
@@ -24,11 +25,19 @@ export const DURATIONS = [15, 30, 45, 60, 90] as const;
 
 const IST = "Asia/Kolkata";
 
+/** A meeting link (e.g. Microsoft Teams) must be a full https URL; blank means none (mirrors _clean_meeting_link). */
+export function parseMeetingLink(raw: string): { ok: true; link: string | null } | { ok: false; error: string } {
+  const link = raw.trim();
+  if (!link) return { ok: true, link: null };
+  if (!/^https:\/\/\S+$/.test(link) || link.length > 500) return { ok: false, error: "Paste the full meeting link, starting with https://" };
+  return { ok: true, link };
+}
+
 /** Validates the schedule form and returns the start as an IST timestamp (mirrors propose_one_on_one). */
 export function parseMeeting(
-  input: { date: string; time: string; minutes: string; agenda: string },
+  input: { date: string; time: string; minutes: string; agenda: string; link?: string },
   now = new Date(),
-): { ok: true; startsAt: string; minutes: number; agenda: string | null } | { ok: false; error: string } {
+): { ok: true; startsAt: string; minutes: number; agenda: string | null; link: string | null } | { ok: false; error: string } {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) return { ok: false, error: "Pick a date and a time." };
   const startsAt = `${input.date}T${input.time}:00+05:30`;
   const start = Date.parse(startsAt);
@@ -39,7 +48,9 @@ export function parseMeeting(
   if (!Number.isInteger(minutes) || minutes < 15 || minutes > 120) return { ok: false, error: "A 1:1 lasts 15 minutes to 2 hours." };
   const agenda = input.agenda.trim();
   if (agenda.length > 300) return { ok: false, error: "Keep the agenda under 300 characters." };
-  return { ok: true, startsAt, minutes, agenda: agenda || null };
+  const link = parseMeetingLink(input.link ?? "");
+  if (!link.ok) return link;
+  return { ok: true, startsAt, minutes, agenda: agenda || null, link: link.link };
 }
 
 /** "Thu 17 Dec, 10:30 am – 11:00 am". */

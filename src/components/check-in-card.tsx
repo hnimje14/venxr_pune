@@ -89,7 +89,7 @@ export function CheckInCard({
         <p className="text-center text-[11px] text-white/70">
           {open?.mode === "office"
             ? "Leave the office for 30 minutes with the app open and you're checked out automatically."
-            : "Location is read when you tap, and never while the app is closed."}
+            : "Location is read only when you tap Check in or Check out."}
         </p>
       </div>
 

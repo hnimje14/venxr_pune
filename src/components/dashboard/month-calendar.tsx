@@ -241,6 +241,11 @@ export function MonthCalendar({
                       </span>
                       <span className="shrink-0 font-semibold text-navy">{formatTime(m.startsAt)} · {m.minutes} min</span>
                     </Link>
+                    {m.link && (
+                      <a href={m.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex text-[11px] font-bold text-navy underline underline-offset-2">
+                        Join on Teams
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

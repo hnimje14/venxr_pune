@@ -8,8 +8,7 @@ import { formatDate } from "@/lib/format";
 import { Button, Card, Chip } from "./ui";
 
 const POINTS = [
-  "Your location is read when you tap Check in or Check out.",
-  "While you're checked in at the office and the app is open, it also checks where you are, so it can check you out automatically after 30 minutes away from the office. Nothing is read while the app is closed.",
+  "Your location is read only when you tap Check in or Check out. It's never tracked in the background or while you use the app.",
   "We save only the check-in and check-out points (latitude, longitude, accuracy) with the time.",
   "HR and the managers above you can see it. It's never shared outside Venxr.",
   "You can withdraw consent any time from Me. You then can't check in until you allow it again.",
@@ -84,7 +83,7 @@ export function LocationConsentCard({ consentAt }: { consentAt: string | null })
       </div>
       <p className="mt-2 text-xs leading-relaxed text-graphite/65">
         {consentAt
-          ? `Allowed on ${formatDate(consentAt)}. Location is read when you check in or out, and while you're checked in at the office with the app open (for auto check-out). Never while the app is closed.`
+          ? `Allowed on ${formatDate(consentAt)}. Location is read only when you check in or out.`
           : "You'll be asked for location permission the first time you check in."}
       </p>
       <div className="mt-4">

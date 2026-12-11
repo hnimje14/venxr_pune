@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoCheckoutDue, distanceMetres, formatDistance, geoErrorMessage, osmEmbedUrl, outsideAllOffices, parseCoordinatePair, parseOffice } from "./geo";
+import { distanceMetres, formatDistance, geoErrorMessage, osmEmbedUrl, parseCoordinatePair, parseOffice } from "./geo";
 
 describe("parseOffice", () => {
   const valid = { name: " Pune HQ ", latitude: "18.5204", longitude: "73.8567", radius_m: "150" };
@@ -68,37 +68,6 @@ describe("parseCoordinatePair", () => {
     expect(parseCoordinatePair("18.5204")).toBeNull();
     expect(parseCoordinatePair("Pune office")).toBeNull();
     expect(parseCoordinatePair("95, 73")).toBeNull();
-  });
-});
-
-describe("outsideAllOffices", () => {
-  const offices = [
-    { latitude: 18.52, longitude: 73.85, radius_m: 150 },
-    { latitude: 19.07, longitude: 72.87, radius_m: 150 },
-  ];
-
-  it("is false at an office and true well away from all of them", () => {
-    expect(outsideAllOffices({ lat: 18.5205, lng: 73.85, accuracy: 20 }, offices)).toBe(false);
-    expect(outsideAllOffices({ lat: 18.54, lng: 73.85, accuracy: 20 }, offices)).toBe(true);
-  });
-
-  it("gives the benefit of the doubt within GPS error", () => {
-    // ≈167 m from the centre: outside a 150 m radius, but not by more than the 60 m error.
-    expect(outsideAllOffices({ lat: 18.5215, lng: 73.85, accuracy: 60 }, offices)).toBe(false);
-  });
-
-  it("ignores imprecise readings and the no-office case", () => {
-    expect(outsideAllOffices({ lat: 18.54, lng: 73.85, accuracy: 150 }, offices)).toBeNull();
-    expect(outsideAllOffices({ lat: 18.54, lng: 73.85, accuracy: 20 }, [])).toBeNull();
-  });
-});
-
-describe("autoCheckoutDue", () => {
-  const t0 = Date.parse("2026-12-10T10:00:00Z");
-  it("fires at 30 minutes, not before", () => {
-    expect(autoCheckoutDue(t0, t0 + 29 * 60000)).toBe(false);
-    expect(autoCheckoutDue(t0, t0 + 30 * 60000)).toBe(true);
-    expect(autoCheckoutDue(null, t0 + 90 * 60000)).toBe(false);
   });
 });
 

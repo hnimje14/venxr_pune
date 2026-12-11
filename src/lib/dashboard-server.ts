@@ -57,7 +57,7 @@ export type CalendarDayDetail = {
 };
 
 export type CalendarAppraisalItem = { id: string; label: string; from: string; to: string };
-export type CalendarMeetingItem = { id: string; startsAt: string; minutes: number; withName: string; agenda: string | null };
+export type CalendarMeetingItem = { id: string; startsAt: string; minutes: number; withName: string; agenda: string | null; link: string | null };
 
 type BalanceRow = {
   leave_type_id: string;
@@ -150,7 +150,7 @@ export async function getMonthCalendarDetails(
   type CycleRow = { id: string; fy_start: number; half: FyHalf; review_from: string; review_to: string; departments: string[] | null };
   type PersonRow = { role: string; joining_date: string | null; department: string | null };
   type Who = { full_name: string } | { full_name: string }[] | null;
-  type MeetingRow = { id: string; organiser_id: string; starts_at: string; minutes: number; agenda: string | null; organiser: Who; attendee: Who };
+  type MeetingRow = { id: string; organiser_id: string; starts_at: string; minutes: number; agenda: string | null; meeting_link: string | null; organiser: Who; attendee: Who };
 
   const [reqRes, attRes, expRes, bdayRes, fixRes, cycleRes, meetingRes, holidays, personRes] = await Promise.all([
     kinds.length > 0
@@ -211,7 +211,7 @@ export async function getMonthCalendarDetails(
     // RLS returns only 1:1s I'm part of.
     supabase
       .from("one_on_ones")
-      .select("id,organiser_id,starts_at,minutes,agenda,organiser:employees!one_on_ones_organiser_id_fkey(full_name),attendee:employees!one_on_ones_attendee_id_fkey(full_name)")
+      .select("id,organiser_id,starts_at,minutes,agenda,meeting_link,organiser:employees!one_on_ones_organiser_id_fkey(full_name),attendee:employees!one_on_ones_attendee_id_fkey(full_name)")
       .eq("status", "accepted")
       .gte("starts_at", `${from}T00:00:00+05:30`)
       .lte("starts_at", `${to}T23:59:59+05:30`)
@@ -297,7 +297,7 @@ export async function getMonthCalendarDetails(
   for (const m of meetingRes.data ?? []) {
     const other = m.organiser_id === employeeId ? m.attendee : m.organiser;
     const name = (Array.isArray(other) ? other[0] : other)?.full_name ?? "a colleague";
-    ensure(meetingDay(m.starts_at)).meetings.push({ id: m.id, startsAt: m.starts_at, minutes: m.minutes, withName: name, agenda: m.agenda });
+    ensure(meetingDay(m.starts_at)).meetings.push({ id: m.id, startsAt: m.starts_at, minutes: m.minutes, withName: name, agenda: m.agenda, link: m.meeting_link });
   }
 
   for (const h of holidays) ensure(h.day).holiday = h.name;

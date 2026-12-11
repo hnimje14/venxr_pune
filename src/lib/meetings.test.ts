@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meetingDay, meetingWhen, oneOnOnePartners, parseMeeting } from "./meetings";
+import { meetingDay, meetingWhen, oneOnOnePartners, parseMeeting, parseMeetingLink } from "./meetings";
 
 const now = new Date("2026-12-11T04:30:00Z"); // 10:00 IST
 
@@ -10,6 +10,7 @@ describe("parseMeeting", () => {
       startsAt: "2026-12-14T10:30:00+05:30",
       minutes: 30,
       agenda: "Goals",
+      link: null,
     });
   });
   it("refuses past times, far-off dates and odd lengths", () => {
@@ -17,6 +18,22 @@ describe("parseMeeting", () => {
     expect(parseMeeting({ date: "2027-04-01", time: "10:00", minutes: "30", agenda: "" }, now).ok).toBe(false);
     expect(parseMeeting({ date: "2026-12-14", time: "10:00", minutes: "10", agenda: "" }, now).ok).toBe(false);
     expect(parseMeeting({ date: "", time: "10:00", minutes: "30", agenda: "" }, now).ok).toBe(false);
+  });
+  it("keeps a Teams link and refuses anything that isn't a full https URL", () => {
+    const teams = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc";
+    expect(parseMeeting({ date: "2026-12-14", time: "10:30", minutes: "30", agenda: "", link: ` ${teams} ` }, now)).toMatchObject({ ok: true, link: teams });
+    expect(parseMeeting({ date: "2026-12-14", time: "10:30", minutes: "30", agenda: "", link: "teams meeting" }, now).ok).toBe(false);
+  });
+});
+
+describe("parseMeetingLink", () => {
+  it("treats blank as no link", () => {
+    expect(parseMeetingLink("  ")).toEqual({ ok: true, link: null });
+  });
+  it("refuses http, spaces and very long links", () => {
+    expect(parseMeetingLink("http://teams.microsoft.com/x").ok).toBe(false);
+    expect(parseMeetingLink("https://teams.microsoft.com/a b").ok).toBe(false);
+    expect(parseMeetingLink(`https://x.com/${"a".repeat(500)}`).ok).toBe(false);
   });
 });
 

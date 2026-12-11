@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
-import { GeofenceWatcher } from "@/components/geofence-watcher";
 import { HideOnHome } from "@/components/hide-on-home";
 import { Logo } from "@/components/logo";
 import { ServiceWorkerBridge } from "@/components/push-setup";
@@ -12,7 +11,6 @@ import { badgeAction, can } from "@/lib/roles";
 import { requireEmployee } from "@/lib/session";
 import { unreadCount } from "@/lib/notifications-server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createClient } from "@/lib/supabase/server";
 
 // Every screen depends on who is signed in.
 export const dynamic = "force-dynamic";
@@ -25,7 +23,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const hidden = [!isVisible(flags, "attendance", me.role) && "/attendance", me.role === "super_admin" && "/requests"].filter(
     (h): h is string => Boolean(h),
   );
-  const watch = isVisible(flags, "attendance", me.role) ? await openOfficeSession(me.id) : null;
   const isSuperAdmin = me.role === "super_admin";
   const extras = {
     team: can(me.role, "viewTeam"),
@@ -61,23 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <main className="mx-auto max-w-lg px-4 py-5 sm:max-w-2xl lg:max-w-4xl lg:px-8 lg:py-8">{children}</main>
       <BottomNav hidden={hidden} isSuperAdmin={isSuperAdmin} />
-      {watch && <GeofenceWatcher sessionId={watch.sessionId} offices={watch.offices} />}
       <ServiceWorkerBridge />
     </div>
   );
-}
-
-/** The running office session (if any) and the office geofences, for auto check-out. */
-async function openOfficeSession(employeeId: string) {
-  const supabase = await createClient();
-  const { data: session } = await supabase
-    .from("attendance_sessions")
-    .select("id")
-    .eq("employee_id", employeeId)
-    .eq("status", "open")
-    .eq("mode", "office")
-    .maybeSingle();
-  if (!session) return null;
-  const { data: offices } = await supabase.from("offices").select("latitude,longitude,radius_m");
-  return { sessionId: session.id as string, offices: offices ?? [] };
 }

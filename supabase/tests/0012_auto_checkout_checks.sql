@@ -1,4 +1,6 @@
 -- Auto check-out after 30 minutes outside every office. Rolled back.
+-- Retired in 0029 (decision-log #40): the rules below still hold for the function, run as the
+-- owner, but signed-in users can no longer call it.
 begin;
 
 insert into public.employees (id, email, full_name, role, location_consent_at) values
@@ -15,7 +17,6 @@ insert into public.attendance_sessions (employee_id, work_date, mode, check_in_a
   ('00000000-0000-0000-0000-0000000012a1', public.ist_today(), 'office', now() - interval '2 hours', 'open'),
   ('00000000-0000-0000-0000-0000000012a2', public.ist_today(), 'wfh',    now() - interval '2 hours', 'open');
 
-set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000012b1","role":"authenticated"}', true);
 do $$
 declare r jsonb;
@@ -56,6 +57,15 @@ declare r jsonb;
 begin
   r := public.auto_check_out(5.02, 2.0, 20, now() - interval '40 minutes');
   if r->>'code' <> 'wfh' then raise exception 'CHECK FAILED: WFH session auto-closed: %', r; end if;
+end $$;
+
+-- Retired (0029): a signed-in user can't call it any more.
+set local role authenticated;
+do $$
+begin
+  perform public.auto_check_out(5.02, 2.0, 20, now() - interval '40 minutes');
+  raise exception 'CHECK FAILED: auto check-out still callable';
+exception when insufficient_privilege then
   raise notice 'ALL CHECKS PASSED';
 end $$;
 rollback;

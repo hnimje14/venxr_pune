@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
-import { DURATIONS, parseMeeting } from "@/lib/meetings";
+import { DURATIONS, parseMeeting, parseMeetingLink } from "@/lib/meetings";
 import { createClient } from "@/lib/supabase/client";
 
 const INPUT =
@@ -26,6 +26,7 @@ export function ScheduleMeetingForm({ partners, today }: { partners: { id: strin
       time: String(form.get("time") ?? ""),
       minutes: String(form.get("minutes") ?? ""),
       agenda: String(form.get("agenda") ?? ""),
+      link: String(form.get("link") ?? ""),
     });
     if (!withId) return setError("Pick who the 1:1 is with.");
     if (!parsed.ok) return setError(parsed.error);
@@ -35,6 +36,7 @@ export function ScheduleMeetingForm({ partners, today }: { partners: { id: strin
       p_starts: parsed.startsAt,
       p_minutes: parsed.minutes,
       p_agenda: parsed.agenda,
+      p_link: parsed.link,
     });
     setBusy(false);
     if (rpcError) return setError(rpcError.message);
@@ -80,6 +82,10 @@ export function ScheduleMeetingForm({ partners, today }: { partners: { id: strin
         Agenda (optional)
         <input name="agenda" maxLength={300} placeholder="e.g. Goals for next quarter" className={INPUT} />
       </label>
+      <label className={LABEL}>
+        Teams link (optional)
+        <input name="link" type="url" inputMode="url" maxLength={500} placeholder="https://teams.microsoft.com/l/meetup-join/…" className={INPUT} />
+      </label>
       {error && <p className="rounded-2xl bg-amber/20 px-4 py-3 text-xs font-semibold text-[#7a5a00]">{error}</p>}
       {sent && (
         <p role="status" className="rounded-2xl bg-emerald/15 px-4 py-3 text-xs font-semibold text-[#02664b]">
@@ -90,6 +96,58 @@ export function ScheduleMeetingForm({ partners, today }: { partners: { id: strin
         {busy ? "Sending…" : "Send invite"}
       </Button>
     </form>
+  );
+}
+
+/** Add or change the meeting link on a 1:1 that's still on; either person can (set_one_on_one_link). */
+export function MeetingLinkForm({ id, link }: { id: string; link: string | null }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(link ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    const parsed = parseMeetingLink(value);
+    if (!parsed.ok) return setError(parsed.error);
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await createClient().rpc("set_one_on_one_link", { p_id: id, p_link: parsed.link });
+    setBusy(false);
+    if (rpcError) return setError(rpcError.message);
+    setOpen(false);
+    router.refresh();
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="self-start text-xs font-semibold text-navy underline-offset-2 hover:underline">
+        {link ? "Change Teams link" : "Add Teams link"}
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        type="url"
+        inputMode="url"
+        maxLength={500}
+        placeholder="https://teams.microsoft.com/l/meetup-join/…"
+        aria-label="Teams link"
+        className="h-10 rounded-2xl border border-periwinkle/80 bg-arctic/70 px-3.5 text-sm outline-none focus:border-navy focus:bg-white"
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={save} disabled={busy}>
+          {busy ? "Saving…" : "Save link"}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>
+          Cancel
+        </Button>
+      </div>
+      {error && <p className="text-xs font-semibold text-[#a3202a]">{error}</p>}
+    </div>
   );
 }
 

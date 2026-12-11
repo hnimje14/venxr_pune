@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Video } from "lucide-react";
 import { Avatar, Card, Chip, EmptyState, PageHeader, SectionLabel } from "@/components/ui";
 import { PresenceLegend } from "@/components/presence";
 import { istDate } from "@/lib/format";
@@ -6,7 +6,7 @@ import { MEETING_STATUS, meetingWhen, oneOnOnePartners, type Meeting } from "@/l
 import { getPresence } from "@/lib/presence-server";
 import { requireEmployee } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { MeetingActions, ScheduleMeetingForm } from "./meeting-forms";
+import { MeetingActions, MeetingLinkForm, ScheduleMeetingForm } from "./meeting-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,7 @@ export default async function MeetingsPage() {
     supabase.from("employees").select(cols).eq("active", true).or(`manager_id.eq.${me.id}${me.manager_id ? `,id.eq.${me.manager_id}` : ""}`),
     supabase
       .from("one_on_ones")
-      .select(`id,organiser_id,attendee_id,starts_at,minutes,agenda,status,response_note,organiser:employees!one_on_ones_organiser_id_fkey(${cols}),attendee:employees!one_on_ones_attendee_id_fkey(${cols})`)
+      .select(`id,organiser_id,attendee_id,starts_at,minutes,agenda,status,response_note,meeting_link,organiser:employees!one_on_ones_organiser_id_fkey(${cols}),attendee:employees!one_on_ones_attendee_id_fkey(${cols})`)
       .gte("starts_at", new Date(Date.now() - 30 * 86_400_000).toISOString())
       .order("starts_at"),
     getPresence(),
@@ -58,11 +58,26 @@ export default async function MeetingsPage() {
                   <p className="mt-0.5 text-sm text-graphite/80">{meetingWhen(m.starts_at, m.minutes)}</p>
                   {m.agenda && <p className="mt-1 text-xs text-graphite/65">Agenda: {m.agenda}</p>}
                   {m.response_note && <p className="mt-1 text-xs text-graphite/65">Note: {m.response_note}</p>}
+                  {m.meeting_link && !m.ended && m.status !== "declined" && m.status !== "cancelled" && (
+                    <a
+                      href={m.meeting_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-navy px-4 text-xs font-bold text-white"
+                    >
+                      <Video className="size-4" strokeWidth={2} /> Join on Teams
+                    </a>
+                  )}
                 </div>
                 <Chip tone={m.ended && m.status === "accepted" ? "neutral" : MEETING_STATUS[m.status].tone}>
                   {m.ended && m.status === "accepted" ? "Done" : m.ended && m.status === "proposed" ? "Expired" : MEETING_STATUS[m.status].label}
                 </Chip>
               </div>
+              {!m.ended && (m.status === "proposed" || m.status === "accepted") && (
+                <div className="mt-2">
+                  <MeetingLinkForm id={m.id} link={m.meeting_link} />
+                </div>
+              )}
               {!m.ended && (m.status === "proposed" || m.status === "accepted") && (
                 <MeetingActions id={m.id} canAnswer={!m.mine && m.status === "proposed"} firstName={m.other?.full_name.split(" ")[0] ?? "them"} />
               )}
