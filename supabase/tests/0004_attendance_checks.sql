@@ -33,9 +33,10 @@ declare
   r jsonb;
   n int;
 begin
-  -- Outside the fence (≈1.1 km away): refused with distance and office name.
+  -- Outside the fence (≈1.1 km from the centre, ≈960 m past the 150 m edge): refused with the
+  -- distance to the office area (0031 onwards) and the office name.
   r := public.check_in(5.01, 2.0, 20);
-  if (r->>'ok')::boolean or r->>'code' <> 'outside' or (r->>'distance_m')::int not between 1000 and 1250
+  if (r->>'ok')::boolean or r->>'code' <> 'outside' or (r->>'distance_m')::int not between 900 and 1050
      or r->>'office_name' <> 'S2 Office A' then
     raise exception 'CHECK FAILED: outside check-in: %', r;
   end if;
