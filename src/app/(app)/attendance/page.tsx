@@ -55,7 +55,7 @@ export default async function AttendancePage({
     regulariseOn ? getRegularisationLimit(me.id) : Promise.resolve({ cap: null, used: {} as Record<string, number> }),
     unreadCount(),
     isSuperAdmin || isHr
-      ? supabase.from("offices").select("id,name,latitude,longitude,radius_m").order("name").returns<OfficeLocation[]>()
+      ? supabase.from("offices").select("id,name,latitude,longitude,radius_m,corners").order("name").returns<OfficeLocation[]>()
       : Promise.resolve({ data: [] as OfficeLocation[] }),
   ]);
   const offices = officesRes.data ?? [];

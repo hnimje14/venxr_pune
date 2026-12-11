@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { distanceMetres, formatDistance, geoErrorMessage, osmEmbedUrl, parseCoordinatePair, parseOffice } from "./geo";
+import {
+  autoCheckoutDue,
+  distanceMetres,
+  formatDistance,
+  geoErrorMessage,
+  osmEmbedUrl,
+  outsideAllOffices,
+  outsideMetres,
+  parseCoordinatePair,
+  parseOffice,
+  parseRectangle,
+} from "./geo";
 
 describe("parseOffice", () => {
   const valid = { name: " Pune HQ ", latitude: "18.5204", longitude: "73.8567", radius_m: "150" };
 
   it("accepts a valid office and trims the name", () => {
     expect(parseOffice(valid)).toEqual({
-      office: { name: "Pune HQ", latitude: 18.5204, longitude: 73.8567, radius_m: 150 },
+      office: { name: "Pune HQ", latitude: 18.5204, longitude: 73.8567, radius_m: 150, corners: null },
       errors: [],
     });
   });
@@ -77,5 +88,70 @@ describe("osmEmbedUrl", () => {
     expect(url).toContain("openstreetmap.org/export/embed.html");
     expect(url).toContain("marker=18.520400,73.856700");
     expect(osmEmbedUrl(999, 73.85)).toBeNull();
+  });
+});
+
+// A 40 m (north-south) x 60 m (east-west) rectangle in Pune; 0.0001° lat ≈ 11.1 m.
+const SW = "18.5200, 73.8560";
+const NW = "18.520360, 73.8560";
+const NE = "18.520360, 73.856568";
+const SE = "18.5200, 73.856568";
+
+describe("parseRectangle", () => {
+  it("accepts four corners in any order and returns them around the rectangle", () => {
+    const { corners, error } = parseRectangle([NE, SW, SE, NW]);
+    expect(error).toBeUndefined();
+    expect(corners).toHaveLength(4);
+  });
+
+  it("is empty when no corners are given, so the radius is used", () => {
+    expect(parseRectangle(["", " ", "", ""])).toEqual({});
+  });
+
+  it("refuses some-but-not-all corners, bad pairs and shapes that aren't rectangles", () => {
+    expect(parseRectangle([SW, NW, NE, ""]).error).toMatch(/all four/);
+    expect(parseRectangle([SW, NW, NE, "north"]).error).toMatch(/Corner 4/);
+    expect(parseRectangle([SW, NW, NE, "18.5203, 73.8580"]).error).toMatch(/rectangle/);
+    expect(parseRectangle([SW, SW, NE, SE]).error).toBeDefined();
+  });
+});
+
+describe("parseOffice with corners", () => {
+  it("uses the rectangle and derives the centre and radius from it", () => {
+    const { office, errors } = parseOffice({ name: "HQ", corner_1: SW, corner_2: NW, corner_3: NE, corner_4: SE, radius_m: "" });
+    expect(errors).toEqual([]);
+    expect(office?.corners).toHaveLength(4);
+    expect(office?.latitude).toBeCloseTo(18.52018, 5);
+    expect(office?.radius_m).toBeGreaterThanOrEqual(36);
+    expect(office?.radius_m).toBeLessThanOrEqual(37);
+  });
+});
+
+describe("outsideMetres and auto check-out", () => {
+  const rect = parseRectangle([SW, NW, NE, SE]).corners!;
+  const office = { latitude: 18.52018, longitude: 73.856284, radius_m: 36, corners: rect };
+
+  it("is negative inside the rectangle and roughly the distance to the edge outside", () => {
+    expect(outsideMetres(office, { lat: 18.52018, lng: 73.856284 })).toBeLessThan(-15);
+    const north = outsideMetres(office, { lat: 18.52036 + 0.00018, lng: 73.856284 }); // ~20 m north of the edge
+    expect(north).toBeGreaterThan(18);
+    expect(north).toBeLessThan(22);
+  });
+
+  it("is a circle without corners", () => {
+    expect(outsideMetres({ ...office, corners: null }, { lat: 18.52018, lng: 73.856284 })).toBeCloseTo(-36, 0);
+  });
+
+  it("calls someone outside only when they're clear of the rectangle even allowing for GPS error", () => {
+    const near = { lat: 18.52036 + 0.00018, lng: 73.856284 }; // ~20 m out
+    expect(outsideAllOffices({ ...near, accuracy: 10 }, [office])).toBe(true);
+    expect(outsideAllOffices({ ...near, accuracy: 30 }, [office])).toBe(false);
+    expect(outsideAllOffices({ ...near, accuracy: 150 }, [office])).toBeNull();
+  });
+
+  it("checks out after a minute outside, not before", () => {
+    expect(autoCheckoutDue(0, 59_000)).toBe(false);
+    expect(autoCheckoutDue(0, 60_000)).toBe(true);
+    expect(autoCheckoutDue(null, 999_999)).toBe(false);
   });
 });

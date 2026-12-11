@@ -23,7 +23,7 @@ Reference AC ids in commit messages and test names (e.g. `feat(M1): check-in geo
 | AC-M1-01 | employee | Given I'm within the office radius and GPS accuracy is ≤ 100 m, when I tap **Check in**, then a session starts and the counter shows `0:00` and ticks every minute (h:mm) | phone |
 | AC-M1-02 | employee | Given I'm outside the radius and have no approved WFH today, when I tap **Check in**, then I see "You're 1.2 km from <office name>" with a **Request WFH** link, and no session is created. A direct insert from outside is also refused | sql, phone |
 | AC-M1-03 | employee | Given accuracy is > 100 m, when I tap **Check in**, then I see "Location isn't precise enough. Move near a window and try again", and no session is created | phone |
-| AC-M1-04 | employee | Given it's my first check-in, when I tap **Check in**, then a consent sheet explains that location is read only when I tap Check in or Check out (never in the background or while I use the app), and that it's visible to HR and my managers. **Allow** records `location_consent_at`; **Not now** cancels. It's never shown again after I allow | phone |
+| AC-M1-04 | employee | Given it's my first check-in, when I tap **Check in**, then a consent sheet explains that location is read when I tap Check in or Check out, and while I'm checked in at the office with the app open (for automatic check-out, AC-M1-29), never while the app is closed, and that it's visible to HR and my managers. **Allow** records `location_consent_at`; **Not now** cancels. It's never shown again after I allow (decision-log #47) | phone |
 | AC-M1-05 | employee | Given the browser denies location permission, when I tap **Check in**, then I see steps to enable location for my phone (Android/iOS), and check-in is disabled | phone |
 | AC-M1-06 | employee | Given I'm checked in, when I tap **Check out** from anywhere, then the session closes and today's total = sum of all my closed sessions today | unit, phone |
 | AC-M1-07 | employee | Given I've checked out, when I tap **Check in** again in the office, then a new session starts and today's total keeps adding up | phone |
@@ -32,8 +32,8 @@ Reference AC ids in commit messages and test names (e.g. `feat(M1): check-in geo
 | AC-M1-10 | manager | Given I open Attendance → Team attendance for a date, then I see each direct and indirect report with first check-in, last check-out, minutes, and status (In office / WFH / On leave / Not checked in / Missed punch) | sql, phone |
 | AC-M1-11 | manager | When I tap **Export CSV**, then I get a file with only my reports for that date: name, email, check-in, check-out, minutes, status | phone |
 | AC-M1-12 | employee | Given I try to read another employee's sessions (not my report), then the server returns nothing | sql |
-| AC-M1-13 | super_admin | When I set office name, location (map pin or "use my current location") and radius (25–5000 m), then check-ins use it right away. Admins and others can't edit it | sql, phone |
-| AC-M1-14 | any | Location is read and stored only at check-in and check-out (lat, long, accuracy). Nothing is read at any other time, in the foreground or background (decision-log #40) | review |
+| AC-M1-13 | super_admin | When I set an office's name and either **four corners** (typed, pasted "lat, lng" from Google Maps, or **Here** at each corner) or a centre and radius (25–5000 m), then check-ins use it right away. Four corners that don't form a rectangle (90° ± 12°), are under 5 m apart, or are only partly filled are refused with the reason. Admins and others can't edit offices (decision-log #47) | unit, sql, phone |
+| AC-M1-14 | any | Location is stored only at check-in and check-out (lat, long, accuracy). While checked in at the office with the app open, location is also read (not stored) for automatic check-out, as the consent text says. Nothing is read while the app is closed (decision-log #47) | review |
 | AC-M1-15 | employee | Given a past date in the last 14 days, when I open **Regularise** and enter the actual check-in and check-out times and a reason, then a **Pending** regularisation is created and HR is notified (not my manager) | sql, phone |
 | AC-M1-16 | employee | Given today, a future date, a date more than 14 days back, a date with approved full-day leave, or a date that already has a pending regularisation, then submit is refused with a clear reason | unit, sql |
 | AC-M1-17 | admin | Given a pending regularisation, when I approve, then that day's sessions are replaced by one session with the given times, tagged **Regularised**, and the minutes update. When I reject (comment required), the day is unchanged | sql, phone |
@@ -48,7 +48,7 @@ Reference AC ids in commit messages and test names (e.g. `feat(M1): check-in geo
 | AC-M1-26 | founder | Given HR sends a regularisation, then only the founder and the super-admin are notified and can approve it; another HR or an HR exec can't. The founder sees the request and that day's attendance, but no other HR rights | sql, phone |
 | AC-M1-27 | hr_exec | Given an HR exec's regularisation, then HR and the super-admin get it and another HR exec can't decide or correct it. An HR exec can correct a manager's or employee's day | sql, phone |
 | AC-M1-28 | super_admin | Only I can give or remove HR exec rights and mark the founder (one founder at a time) | sql, phone |
-| AC-M1-29 | system | **Retired** (decision-log #40): there's no automatic check-out. Given I'm checked in and leave without tapping Check out, then nothing happens until 23:59, when the session becomes a missed punch (AC-M1-08). Signed-in users can't call `auto_check_out`; past sessions keep their *Auto out* tag | sql |
+| AC-M1-29 | employee | Given I'm checked in at the office and the app is open, when the phone has seen me clearly outside every office area (rectangle or radius, allowing for GPS error) for **60 seconds**, then I'm checked out at the time I left and the session is tagged **Auto out**; the server re-checks the location and refuses anything under 50 s. Inside the area, or within GPS error of its edge, nothing happens. With the app closed nothing happens until it's opened again; a session still open at 23:59 becomes a missed punch (AC-M1-08). WFH sessions are never auto-closed (decision-log #47, reverses #40) | unit, sql, phone |
 
 ## M2 Leave
 | ID | Role | Given / When / Then | Test |
@@ -187,7 +187,7 @@ Reference AC ids in commit messages and test names (e.g. `feat(M1): check-in geo
 | M4 stretch: peer nominations approved by a manager | M4-05 |
 | M4 stretch: monthly leaderboard | M4-06 |
 | M2 stretch: holiday calendar | M2-26, M2-27 |
-| M1 stretch: auto check-out (built, then removed after UAT, decision-log #40) | M1-29 |
+| M1 stretch: auto check-out (one minute after leaving the office rectangle, decision-log #47) | M1-13, M1-29 |
 | UAT request: Teams link on 1:1s | M3-13 |
 | PM request: PDF proof on expenses | M5-01 |
 | M7 Browsable, searchable; tap opens profile | M7-01, M7-02, M7-03 |

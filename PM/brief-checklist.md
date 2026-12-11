@@ -26,7 +26,7 @@ Nothing here has been confirmed on a phone by Claude. Phone checks are the PM's 
 |---|---|---|---|---|
 | §3 Users and access levels | — | 11 / 11 | **4.7** | — |
 | M0 Roles, login, profiles | P0 | 3.5 / 4 | **4.3** | 1 / 2 (partly) |
-| M1 GPS attendance | P0 | 6 / 6 | **5.0** | 2 / 4 (auto check-out removed, #40) |
+| M1 GPS attendance | P0 | 6 / 6 | **4.8** | 3 / 4 (auto check-out back, #47) |
 | M2 Leave | P0 | 5 / 5 | **4.8** | 1 / 3 |
 | M3 WFH | P0 | 4 / 4 | **5.0** | 1 / 2 |
 | M4 Badges | P1 | 3 / 3 | **5.0** | 3 / 3 |
@@ -81,8 +81,8 @@ The brief allows the PM to change the matrix "but must say why". Each difference
 | M1-3 | Live counter, hours:minutes | Live on Home and Attendance | **5** | unit | — |
 | M1-4 | Approved WFH allows check-in anywhere | Server allows remote check-in on approved WFH days | **5** | DB | — |
 | M1-5 | Manager: team attendance any day + CSV | Attendance → Team: any date, direct and indirect reports, CSV | **5** | DB | — |
-| M1-6 | Location only at check-in/out, with consent | Consent sheet, withdrawable. Location is read only on the Check in / Check out tap (decision-log #40); the consent text and settings card say so | **5** | DB, code | — |
-| M1-S1 | *Stretch:* auto check-out | **Built, then removed after UAT** (decision-log #40): an employee worried about battery and location staying on, and it went beyond M1-6. A session still open at 23:59 becomes a missed punch; the database refuses new auto check-outs (`0029`) | **1** | DB | Deliberate. Could return as opt-in if employees ask for it |
+| M1-6 | Location only at check-in/out, with consent | Consent sheet, withdrawable. Location is **stored** only at check-in/out; it's also **read** while checked in at the office with the app open, for auto check-out (decision-log #47). The consent text and settings card say so | **4** | DB, code | Goes beyond a strict reading of "only at check-in/out"; disclosed and logged. The mentor asked for it |
+| M1-S1 | *Stretch:* auto check-out | Four-corner **rectangle** per office; checked out **60 s** after leaving it (server allows 50 s), at the time they left, tagged *Auto out*; GPS error allowed at the edge; WFH never auto-closed; 23:59 missed punch remains (decision-log #47, `0031`) | **4** | unit, DB | A PWA can't watch in the background: a locked phone is checked out when the app is next opened. Confirm the timing on 2 phones (UAT-007) |
 | M1-S2 | *Stretch:* mock / fake GPS detection | Not built (a PWA can't detect it reliably) | **1** | — | Needs a native app; leave out |
 | M1-S3 | *Stretch:* regularisation for a missed punch | Built and promoted to P0: HR decides by role, 14-day window, monthly cap, HR direct correction, audit kept | **5** | DB | — |
 | M1-S4 | *Stretch:* monthly summary and late-arrival flags | Each person's own monthly summary with late check-ins (after 10:30) | **3** | unit | No team or HR monthly report; late time is fixed in code. Add a team monthly CSV with late counts |

@@ -28,7 +28,7 @@ If it says *"isn't registered"*, or that only @venxr.tech Google accounts can si
 ### 4. Check in every day
 At the office, open the app → **Check in**.
 - The first time, the app explains how it uses your location → tap **Allow**, then allow location when your phone asks.
-- Location is read **only** when you tap **Check in** or **Check out**. It's never tracked in the background, so it doesn't drain your battery.
+- Location is read when you tap **Check in** or **Check out**, and while you're checked in at the office with the app open: about a minute after you leave the office area, you're checked out automatically. Nothing is read while the app is closed.
 - You'll see a live counter of hours worked. Tap **Check out** when you leave; this works from anywhere.
 
 **Check-in refused?**
@@ -55,4 +55,4 @@ At the office, open the app → **Check in**.
 The **Home banner** shows what's waiting for you (leave, WFH, expenses, 1:1 invites, reviews to write). Tap a line → **Approve** or **Reject** (a reason is required to reject). **Attendance → Team** shows any day's attendance (with CSV export) and the team leave calendar.
 
 ---
-*Your data stays inside Venxr. We read and store your location only when you check in and check out, and only you, the managers above you and HR can see it.*
+*Your data stays inside Venxr. We store your location only when you check in and check out (and read it while you're checked in with the app open), and only you, the managers above you and HR can see it.*

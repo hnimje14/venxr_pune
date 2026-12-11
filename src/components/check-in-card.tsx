@@ -88,8 +88,8 @@ export function CheckInCard({
         {wfhToday && !open && <p className="text-center text-xs text-white/90">Approved WFH today: you can check in from anywhere.</p>}
         <p className="text-center text-[11px] text-white/70">
           {open?.mode === "office"
-            ? "Leave the office for 30 minutes with the app open and you're checked out automatically."
-            : "Location is read only when you tap Check in or Check out."}
+            ? "Keep the app open: about a minute after you leave the office area, you're checked out automatically."
+            : "Location is read when you tap, and while you're checked in at the office with the app open. Never while the app is closed."}
         </p>
       </div>
 

@@ -14,7 +14,7 @@ export default async function OfficesPage() {
   const supabase = await createClient();
   const { data: offices } = await supabase
     .from("offices")
-    .select("id,name,latitude,longitude,radius_m")
+    .select("id,name,latitude,longitude,radius_m,corners")
     .order("name")
     .returns<OfficeLocation[]>();
 

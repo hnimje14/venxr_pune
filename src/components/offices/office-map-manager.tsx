@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { ExternalLink, LocateFixed, MapPin, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { deleteOffice, saveOffice, type FormState } from "@/app/(app)/admin/actions";
 import { Button, Card, Chip } from "@/components/ui";
-import { geoErrorMessage, osmEmbedUrl, parseCoordinatePair, RADIUS_MAX_M, RADIUS_MIN_M } from "@/lib/geo";
+import { geoErrorMessage, osmEmbedUrl, parseCoordinatePair, parseRectangle, RADIUS_MAX_M, RADIUS_MIN_M, type LatLng } from "@/lib/geo";
 import { GeoError, getPosition, isIos } from "@/lib/geolocation";
 
 export type OfficeLocation = {
@@ -13,7 +13,12 @@ export type OfficeLocation = {
   latitude: number;
   longitude: number;
   radius_m: number;
+  corners?: LatLng[] | null;
 };
+
+const EMPTY_CORNERS = ["", "", "", ""];
+const cornerTexts = (o?: OfficeLocation) =>
+  o?.corners?.length === 4 ? o.corners.map(([lat, lng]) => `${lat}, ${lng}`) : EMPTY_CORNERS;
 
 const INITIAL: FormState = { ok: false, message: null, errors: [] };
 const INPUT =
@@ -43,6 +48,8 @@ export function OfficeMapManager({
   const [draftLat, setDraftLat] = useState(selectedOffice ? String(selectedOffice.latitude) : "18.520400");
   const [draftLng, setDraftLng] = useState(selectedOffice ? String(selectedOffice.longitude) : "73.856700");
   const [draftRadius, setDraftRadius] = useState(selectedOffice?.radius_m ?? 150);
+  const [draftCorners, setDraftCorners] = useState<string[]>(cornerTexts(selectedOffice));
+  const [cornerBusy, setCornerBusy] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoNote, setGeoNote] = useState<string | null>(null);
 
@@ -52,6 +59,7 @@ export function OfficeMapManager({
     setDraftLat(String(o.latitude));
     setDraftLng(String(o.longitude));
     setDraftRadius(o.radius_m);
+    setDraftCorners(cornerTexts(o));
     setGeoNote(null);
     setEditing(false);
   }
@@ -62,6 +70,7 @@ export function OfficeMapManager({
     setDraftLat("18.520400");
     setDraftLng("73.856700");
     setDraftRadius(150);
+    setDraftCorners(EMPTY_CORNERS);
     setGeoNote(null);
     setEditing(true);
   }
@@ -72,6 +81,7 @@ export function OfficeMapManager({
     setDraftLat(String(o.latitude));
     setDraftLng(String(o.longitude));
     setDraftRadius(o.radius_m);
+    setDraftCorners(cornerTexts(o));
     setGeoNote(null);
     setEditing(true);
   }
@@ -95,6 +105,23 @@ export function OfficeMapManager({
     setGeoNote("Filled Latitude & Longitude from pasted coordinates.");
   }
 
+  async function captureCorner(i: number) {
+    setCornerBusy(i);
+    setGeoNote(null);
+    try {
+      const p = await getPosition();
+      setDraftCorners((c) => c.map((v, j) => (j === i ? `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}` : v)));
+      setGeoNote(`Corner ${i + 1} captured (accuracy ~${Math.round(p.accuracy)} m).`);
+    } catch (err) {
+      setGeoNote(err instanceof GeoError ? geoErrorMessage(err.kind, isIos()) : "Couldn't get your location.");
+    } finally {
+      setCornerBusy(null);
+    }
+  }
+
+  const rectCheck = parseRectangle(draftCorners);
+  const draftRect = rectCheck.corners ?? null;
+
   async function useMyLocation() {
     setLocating(true);
     setGeoNote(null);
@@ -110,8 +137,10 @@ export function OfficeMapManager({
     }
   }
 
-  const mapLat = editing || isNewMode ? Number(draftLat) : (selectedOffice?.latitude ?? 18.5204);
-  const mapLng = editing || isNewMode ? Number(draftLng) : (selectedOffice?.longitude ?? 73.8567);
+  const centre = (c: LatLng[]) => [c.reduce((s, p) => s + p[0], 0) / 4, c.reduce((s, p) => s + p[1], 0) / 4];
+  const mapLat = editing || isNewMode ? (draftRect ? centre(draftRect)[0] : Number(draftLat)) : (selectedOffice?.latitude ?? 18.5204);
+  const mapLng = editing || isNewMode ? (draftRect ? centre(draftRect)[1] : Number(draftLng)) : (selectedOffice?.longitude ?? 73.8567);
+  const areaLabel = (o?: OfficeLocation) => (o?.corners?.length === 4 ? "rectangle" : `${o?.radius_m ?? 150} m radius`);
   const mapRadius = editing || isNewMode ? draftRadius : (selectedOffice?.radius_m ?? 150);
   const mapSrc = osmEmbedUrl(mapLat, mapLng, mapRadius);
 
@@ -163,7 +192,7 @@ export function OfficeMapManager({
                 <MapPin className="size-3" />
                 <span>{o.name}</span>
                 <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? "bg-white/20 text-white" : "bg-white text-navy/70"}`}>
-                  {o.radius_m} m
+                  {o.corners?.length === 4 ? "▭" : `${o.radius_m} m`}
                 </span>
               </button>
             );
@@ -184,7 +213,9 @@ export function OfficeMapManager({
           <div className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-navy/90 px-3 py-1 text-[11px] font-semibold text-white shadow">
             <ShieldCheck className="size-3.5 text-emerald" />
             <span>
-              {editing || isNewMode ? draftName || "New office" : selectedOffice?.name} · {mapRadius} m radius
+              {editing || isNewMode
+                ? `${draftName || "New office"} · ${draftRect ? "rectangle" : `${mapRadius} m radius`}`
+                : `${selectedOffice?.name} · ${areaLabel(selectedOffice)}`}
             </span>
           </div>
           <a
@@ -210,7 +241,11 @@ export function OfficeMapManager({
             <p className="font-bold text-navy">{selectedOffice.name}</p>
             <p className="mt-0.5 text-graphite/65 tabular-nums">
               Coordinates: {selectedOffice.latitude.toFixed(5)}, {selectedOffice.longitude.toFixed(5)} · Geofence:{" "}
-              <strong className="text-navy">{selectedOffice.radius_m} m</strong>
+              <strong className="text-navy">
+                {selectedOffice.corners?.length === 4
+                  ? `rectangle (${selectedOffice.corners.map(([a, b]) => `${a.toFixed(5)}, ${b.toFixed(5)}`).join(" · ")})`
+                  : `${selectedOffice.radius_m} m`}
+              </strong>
             </p>
           </div>
           {!readOnly && (
@@ -349,6 +384,53 @@ export function OfficeMapManager({
                 className="h-8 w-24 rounded-lg border border-periwinkle px-2 text-right text-xs font-bold text-navy"
               />
             </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-lavender">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-navy/75">Rectangle: 4 corners (recommended)</p>
+              <p className="mt-0.5 text-[11px] text-graphite/60">
+                Draw the area as tightly around the office as you can. Stand at each corner and tap <strong>Here</strong>, or paste
+                &ldquo;lat, lng&rdquo; from Google Maps. With all four filled, the rectangle replaces the radius, and people are checked
+                out about a minute after they leave it.
+              </p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {draftCorners.map((value, i) => (
+                <label key={i} className={LABEL}>
+                  Corner {i + 1}
+                  <span className="flex gap-1.5">
+                    <input
+                      name={`corner_${i + 1}`}
+                      inputMode="decimal"
+                      value={value}
+                      placeholder="18.520400, 73.856700"
+                      onChange={(e) => setDraftCorners((c) => c.map((v, j) => (j === i ? e.target.value : v)))}
+                      className={INPUT}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="min-h-10 shrink-0 px-3 text-xs"
+                      onClick={() => captureCorner(i)}
+                      disabled={cornerBusy !== null}
+                    >
+                      <LocateFixed className="size-3.5" />
+                      {cornerBusy === i ? "…" : "Here"}
+                    </Button>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {rectCheck.error && draftCorners.some((c) => c.trim()) && (
+              <p className="text-xs font-medium text-[#a3202a]">{rectCheck.error}</p>
+            )}
+            {draftRect && <p className="text-xs font-medium text-[#02664b]">These corners form a rectangle.</p>}
+            {draftCorners.some((c) => c.trim()) && (
+              <button type="button" onClick={() => setDraftCorners(EMPTY_CORNERS)} className="text-xs font-semibold text-navy/70 hover:text-navy">
+                Clear corners (use the radius instead)
+              </button>
+            )}
           </div>
 
           {state.errors.length > 0 && (

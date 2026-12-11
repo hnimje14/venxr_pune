@@ -47,13 +47,8 @@ begin
   exception when insufficient_privilege then null; end;
 end $$;
 
--- Auto check-out can't be called by signed-in users any more.
-do $$
-begin
-  perform public.auto_check_out(18.5, 73.8, 20, now() - interval '40 minutes');
-  raise exception 'CHECK FAILED: auto check-out still callable';
-exception when insufficient_privilege then
-  raise notice 'ALL CHECKS PASSED';
-end $$;
+-- Auto check-out was refused here, then turned back on by 0031 (decision-log #47);
+-- 0031_office_rectangle_checks covers it.
+do $$ begin raise notice 'ALL CHECKS PASSED'; end $$;
 
 rollback;
