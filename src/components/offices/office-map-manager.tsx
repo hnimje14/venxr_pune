@@ -161,7 +161,7 @@ export function OfficeMapManager({
             <p className="text-xs text-graphite/65">
               {readOnly
                 ? "Staff can check in only inside one of these office geofences (or on approved WFH)."
-                : "Configure multiple office locations, preview pins on the map, and set each check-in geofence radius."}
+                : "Draw each office as a rectangle (4 corners, as tight as possible). People are checked out about a minute after they leave it."}
             </p>
           </div>
         </div>
@@ -234,6 +234,17 @@ export function OfficeMapManager({
         </div>
       )}
 
+      {!readOnly && !editing && !isNewMode && selectedOffice && selectedOffice.corners?.length !== 4 && (
+        <button
+          type="button"
+          onClick={() => startEdit(selectedOffice)}
+          className="rounded-2xl bg-coral/15 px-4 py-3 text-left text-xs font-medium text-[#a3202a] ring-1 ring-coral/30"
+        >
+          <strong>{selectedOffice.name} still uses a {selectedOffice.radius_m} m circle.</strong> Tap here to enter its 4 corners, so
+          check-in and automatic check-out follow the building&rsquo;s rectangle.
+        </button>
+      )}
+
       {/* Selected Office Actions when not editing */}
       {!editing && !isNewMode && selectedOffice && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-arctic/80 px-4 py-3 ring-1 ring-lavender">
@@ -252,7 +263,7 @@ export function OfficeMapManager({
             <div className="flex items-center gap-2">
               <Button type="button" variant="secondary" className="min-h-9 px-3.5 text-xs" onClick={() => startEdit(selectedOffice)}>
                 <Pencil className="size-3.5" />
-                Edit / Radius
+                {selectedOffice.corners?.length === 4 ? "Edit corners" : "Set 4 corners"}
               </Button>
               <form
                 action={deleteOffice}
